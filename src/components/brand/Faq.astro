@@ -1,0 +1,16 @@
+---
+// 常見問題:點問題會展開答案
+import brand from '../../data/brand.json';
+const f = brand.faq;
+---
+<section class="section faq" id="faq">
+	<div class="wrap">
+		<h2>{f.heading}</h2>
+		{f.items.map((item) => (
+			<details>
+				<summary>{item.q}</summary>
+				<p>{item.a}</p>
+			</details>
+		))}
+	</div>
+</section>

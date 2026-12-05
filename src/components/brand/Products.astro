@@ -1,0 +1,23 @@
+---
+// 產品卡片:要新增產品,在 brand.json 的 products.items 複製一組 { ... } 即可
+import brand from '../../data/brand.json';
+const p = brand.products;
+---
+<section class="section white products" id="products">
+	<div class="wrap">
+		<h2>{p.heading}</h2>
+		<div class="grid">
+			{p.items.map((item) => (
+				<article class="product">
+					<img src={item.image} alt={item.imageAlt} width="560" height="420" loading="lazy" />
+					<div class="body">
+						<h3>{item.name}</h3>
+						<p>{item.description}</p>
+						<p class="cook">{item.howToCook}</p>
+						<p class="price">{item.price}</p>
+					</div>
+				</article>
+			))}
+		</div>
+	</div>
+</section>

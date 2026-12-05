@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 420" role="img" aria-label="炸排骨插圖">
+  <!-- 插圖示意,可用實拍照片取代:把照片命名為 paigu.jpg 放在 public/brand/,再到 brand.json 把 .svg 改成 .jpg -->
+  <rect width="560" height="420" fill="#efe0cf"/>
+  <ellipse cx="280" cy="250" rx="230" ry="120" fill="#d9c7b3"/>
+  <ellipse cx="280" cy="236" rx="218" ry="110" fill="#fffaf3"/>
+  <path d="M150 220 C150 160 250 140 330 150 C410 160 430 210 410 250 C390 300 300 310 230 296 C180 286 150 262 150 220 Z" fill="#c98a35"/>
+  <path d="M170 220 C175 175 255 162 325 170 C392 178 405 214 390 246 C372 284 300 290 238 280 C195 272 168 252 170 220 Z" fill="#d9a441"/>
+  <g fill="#b8762b" opacity=".7">
+    <circle cx="220" cy="210" r="6"/><circle cx="260" cy="190" r="5"/><circle cx="300" cy="230" r="7"/>
+    <circle cx="340" cy="200" r="5"/><circle cx="360" cy="245" r="6"/><circle cx="250" cy="255" r="5"/>
+    <circle cx="200" cy="245" r="4"/><circle cx="320" cy="265" r="5"/>
+  </g>
+  <path d="M400 236 L470 222" stroke="#f3e6d2" stroke-width="16" stroke-linecap="round"/>
+  <path d="M400 236 L470 222" stroke="#e0cdb2" stroke-width="6" stroke-linecap="round"/>
+  <g fill="#6f9a4b">
+    <ellipse cx="150" cy="300" rx="24" ry="8" transform="rotate(-20 150 300)"/>
+  </g>
+</svg>

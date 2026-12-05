@@ -1,0 +1,21 @@
+---
+// 品牌網站首頁(網址 /brand/)。
+// 想調整區塊順序,直接上下移動下面的元件;想隱藏某區塊,把那一行刪掉或註解掉。
+import BrandLayout from '../../layouts/BrandLayout.astro';
+import Hero from '../../components/brand/Hero.astro';
+import Story from '../../components/brand/Story.astro';
+import Products from '../../components/brand/Products.astro';
+import Trust from '../../components/brand/Trust.astro';
+import Process from '../../components/brand/Process.astro';
+import Faq from '../../components/brand/Faq.astro';
+import Contact from '../../components/brand/Contact.astro';
+---
+<BrandLayout>
+	<Hero />
+	<Story />
+	<Products />
+	<Trust />
+	<Process />
+	<Faq />
+	<Contact />
+</BrandLayout>

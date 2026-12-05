@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 420" role="img" aria-label="一盤切片的紅糟肉插圖">
+  <!-- 插圖示意,可用實拍照片取代:把照片命名為 hongzao.jpg 放在 public/brand/,再到 brand.json 把 .svg 改成 .jpg -->
+  <rect width="560" height="420" fill="#efe0cf"/>
+  <ellipse cx="280" cy="250" rx="230" ry="120" fill="#d9c7b3"/>
+  <ellipse cx="280" cy="236" rx="218" ry="110" fill="#fffaf3"/>
+  <ellipse cx="280" cy="236" rx="178" ry="84" fill="none" stroke="#2f5d8a" stroke-width="4" opacity=".55"/>
+  <g transform="rotate(-8 280 230)">
+    <use href="#s" x="150" y="182"/>
+    <use href="#s" x="208" y="174"/>
+    <use href="#s" x="266" y="178"/>
+    <use href="#s" x="324" y="186"/>
+  </g>
+  <defs>
+    <g id="s">
+      <rect x="0" y="0" width="58" height="96" rx="14" fill="#a8321f"/>
+      <rect x="8" y="8" width="42" height="80" rx="10" fill="#f0c9b8"/>
+      <rect x="8" y="8" width="42" height="80" rx="10" fill="url(#m)"/>
+    </g>
+
+    <linearGradient id="m" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e7a993" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#c46a52" stop-opacity=".55"/>
+    </linearGradient>
+  </defs>
+  <g fill="#6f9a4b">
+    <ellipse cx="170" cy="290" rx="22" ry="8" transform="rotate(-25 170 290)"/>
+    <ellipse cx="190" cy="300" rx="20" ry="7" transform="rotate(20 190 300)"/>
+  </g>
+  <circle cx="400" cy="296" r="16" fill="#e8d6a8"/>
+  <circle cx="400" cy="296" r="9" fill="#f7ecd0"/>
+</svg>
