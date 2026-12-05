@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>阿公的紅糟 智慧產線模擬</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+/* VOICE: a plant manager's live control room, calm and exact.
+   IDEA: the factory floor itself, a working 3D line you can walk around and interrogate.
+   PICTURE: the full six-station line, product changing colour from raw pink to fried gold to boxed.
+   COLOUR and TYPE: brand red-糟 red and fried gold on brushed steel and concrete; Noto Sans TC, Barlow Condensed for readings.
+   LAYOUT: 3D stage fills the first screen, live panel docked right, controls in one strip below. */
+:root{color-scheme:light dark;--bg:light-dark(#eef0ee,#171a1c);--card:light-dark(#ffffff,#22272b);--ink:light-dark(#1c2227,#e8ecee);--mut:light-dark(#5b6570,#a3adb5);--line:light-dark(#d8ddda,#353c42);--red:light-dark(#a8321f,#ea6f57);--gold:light-dark(#9a6a10,#e2b24f);--ok:light-dark(#1f5f9e,#7db3ea)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Noto Sans TC',system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.num{font-family:'Barlow Condensed','Noto Sans TC',sans-serif;font-variant-numeric:tabular-nums}
+button,input{font:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between;padding-bottom:16px}
+.top h1{margin:0;font-size:clamp(30px,4vw,48px);line-height:1.05;font-weight:900;text-wrap:balance}
+.top p{margin:6px 0 0;max-width:62ch;color:var(--mut)}
+.note{font-size:13px;color:var(--mut)}
+</style>
+<header class="band top">
+  <div>
+    <h1>阿公的紅糟智慧產線</h1>
+    <p>從生肉入庫到出貨,六個站點全自動運轉,三個站點由 AI 把關。點產線上的任何一塊肉,就能看到它的完整追溯紀錄。</p>
+  </div>
+  <span class="note">概念模擬:產線配置、時間與數據皆為示意</span>
+</header>
+
+<style>
+.sim{display:grid;grid-template-columns:minmax(0,1fr) 360px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#stage{position:relative;height:min(76vh,780px);min-height:440px;overflow:hidden;background:#dfe3e1}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lb{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;cursor:pointer;background:rgba(255,255,255,.94);color:#1c2227;border:1px solid #c7ccc9;border-left:4px solid #a8321f;border-radius:8px;padding:4px 10px;font-size:14px;line-height:1.3;white-space:nowrap;box-shadow:0 6px 14px rgba(30,35,40,.14)}
+.lb b{display:block;font-size:15px}
+.lb span{font-size:12px;color:#7a4d0a}
+.lb.ai{border-left-color:#c98e1e}
+.lb.hot{background:#a8321f;color:#fff;border-color:#a8321f}.lb.hot span{color:#ffe3b8}
+.views{position:absolute;left:12px;bottom:12px;right:12px;display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.views button{flex:none;min-height:40px;background:rgba(255,255,255,.92);color:#1c2227;border-color:#c7ccc9;font-size:14px}
+.views button[aria-pressed=true]{background:#1c2227;color:#fff;border-color:#1c2227}
+.hint{position:absolute;left:12px;top:12px;font-size:13px;color:#3d464d;background:rgba(255,255,255,.8);border-radius:8px;padding:4px 10px}
+.toast{position:absolute;right:12px;top:12px;max-width:300px;background:#a8321f;color:#fff;border-radius:10px;padding:10px 14px;font-size:14px;opacity:0;transform:translateY(-8px);transition:.3s}
+.toast.on{opacity:1;transform:none}
+</style>
+<main class="sim">
+  <div id="stage">
+    <div id="labels"></div>
+    <div class="hint">拖曳旋轉、滾輪縮放,點一塊肉看追溯</div>
+    <div class="toast" id="toast" role="status"></div>
+    <div class="views" id="views"></div>
+  </div>
+
+<style>
+.panel{background:var(--card);border-left:1px solid var(--line);padding:20px;display:flex;flex-direction:column;gap:18px;max-height:min(76vh,780px);min-height:440px;overflow-y:auto}
+.panel h2{margin:0;font-size:18px}
+.clock{display:flex;justify-content:space-between;align-items:baseline;color:var(--mut);font-size:14px}
+.clock .num{font-size:24px;color:var(--ink)}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kpi .num{font-size:32px;line-height:1.05;display:block}
+.kpi small{color:var(--mut);font-size:13px}
+.kpi.bad .num{color:var(--red)}.kpi.good .num{color:var(--ok)}
+.meter{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:6px}.meter i{display:block;height:100%;background:var(--gold)}
+.trace{border:1px solid var(--line);border-radius:12px;padding:14px}
+.trace h3{margin:0 0 2px;font-size:17px}
+.trace .sub{margin:0 0 10px;color:var(--mut);font-size:13px}
+.trace dl{margin:0;display:grid;grid-template-columns:7em 1fr;gap:6px 10px;font-size:14px}
+.trace dt{color:var(--mut)}.trace dd{margin:0}
+.pass{color:var(--ok);font-weight:700}.fail{color:var(--red);font-weight:700}.warn{color:var(--gold);font-weight:700}
+.trace .acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.trace .acts button{font-size:14px;min-height:40px}
+.recall{margin-top:10px;padding:10px 12px;border-radius:10px;background:light-dark(#fff4dc,#3a2f17);font-size:14px}
+.empty{color:var(--mut);font-size:14px;margin:0}
+.log{list-style:none;margin:0;padding:0;font-size:13px;display:flex;flex-direction:column;gap:6px}
+.log li{display:grid;grid-template-columns:3.4em 1fr;gap:8px;border-bottom:1px dashed var(--line);padding-bottom:6px}
+.log .num{color:var(--mut);font-size:15px}
+</style>
+  <aside class="panel" aria-label="產線即時資訊">
+    <div class="clock"><span>模擬時間</span><span class="num" id="clk">08:00</span></div>
+    <div class="kpis">
+      <div class="kpi"><small>已投料</small><span class="num" id="kMade">0</span></div>
+      <div class="kpi good"><small>合格出貨</small><span class="num" id="kShip">0</span></div>
+      <div class="kpi bad"><small>AI 剔除</small><span class="num" id="kRej">0</span></div>
+      <div class="kpi"><small>良率</small><span class="num" id="kYield">—</span><div class="meter"><i id="mYield" style="width:0"></i></div></div>
+      <div class="kpi"><small>實際油溫</small><span class="num" id="kOil">176°C</span></div>
+      <div class="kpi"><small>每小時產能</small><span class="num" id="kRate">0</span></div>
+    </div>
+    <div>
+      <h2>單品追溯</h2>
+      <div class="trace" id="trace"><p class="empty">在產線上點一塊肉或一包成品,這裡會顯示它從原料到出貨的每一站紀錄。</p></div>
+    </div>
+    <div>
+      <h2>事件紀錄</h2>
+      <ul class="log" id="log"></ul>
+    </div>
+  </aside>
+</main>
+
+<style>
+.ctrls{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr)) auto;gap:16px 28px;align-items:center}
+.ctrls label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}
+.ctrls label b{color:var(--ink);font-weight:500}
+.ctrls output{font-family:'Barlow Condensed',sans-serif;font-size:20px;color:var(--ink)}
+input[type=range]{width:100%;accent-color:#a8321f;height:28px}
+.primary{background:#a8321f;color:#fff;border-color:#a8321f;font-weight:700}
+.ctrls .row{display:flex;gap:8px;flex-wrap:wrap}
+.foot{color:var(--mut);font-size:14px;max-width:80ch;margin:0}
+@media(max-width:1000px){.sim{grid-template-columns:minmax(0,1fr)}.panel{border-left:0;border-top:1px solid var(--line);max-height:none}#stage{height:62vh}.ctrls{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.ctrls{grid-template-columns:1fr}.kpi .num{font-size:26px}}
+</style>
+<section class="band" aria-label="產線控制">
+  <div class="ctrls">
+    <div class="row"><button class="primary" id="play" aria-pressed="true">暫停產線</button></div>
+    <label><b>產線速度 <output id="oSpd">1×</output></b><input type="range" id="spd" min="0.5" max="4" step="0.5" value="1"></label>
+    <label><b>油鍋設定溫度 <output id="oOil">176°C</output></b><input type="range" id="oil" min="160" max="195" step="1" value="176"></label>
+    <label><b>裹粉與包裝異常率 <output id="oDef">6%</output></b><input type="range" id="def" min="0" max="30" step="1" value="6"></label>
+    <div class="row"><button id="bad">投入問題原料</button><button id="reset">重新開始</button></div>
+  </div>
+  <p class="foot" style="margin-top:18px">試試看:把油溫調到 190°C 以上,看 AI 在油炸站剔除炸焦的排骨;按「投入問題原料」,再點其中一塊肉按「召回此批次」,看追溯系統如何在幾秒內找出同批次所有產品的位置。</p>
+</section>
+
+<style>
+.secH{margin:0;font-size:clamp(26px,3vw,36px);line-height:1.1}
+.lead2{margin:6px 0 20px;color:var(--mut);max-width:70ch}
+.dash{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.dcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.dcard h3{margin:0 0 4px;font-size:18px}
+.dcard .s{margin:0 0 10px;color:var(--mut);font-size:14px}
+.fig{position:relative;height:230px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig text{font:12px 'Noto Sans TC',sans-serif;fill:var(--mut)}
+.bars{display:flex;flex-direction:column;gap:10px}
+.bar{display:grid;grid-template-columns:minmax(0,10em) 1fr 3em;gap:10px;align-items:center;font-size:14px}
+.bar .tr{height:14px;background:var(--line);border-radius:7px;overflow:hidden}.bar .tr i{display:block;height:100%;background:var(--red)}
+.bar .num{text-align:right;font-size:19px}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th,.tbl td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl th{color:var(--mut);font-weight:500}.tbl td.r,.tbl th.r{text-align:right}
+.tbl tr.pick{cursor:pointer}.tbl tr.pick:hover td{background:light-dark(#f6f1e6,#2b2a24)}
+.tbl tr.on td{background:light-dark(#fff4dc,#3a2f17)}
+.chip{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid currentColor}
+.tgrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 300px;gap:20px;align-items:start}
+.qform{display:flex;gap:8px;margin-bottom:20px;max-width:640px}
+.qform input{flex:1;min-height:44px;font-size:16px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.phone{border:10px solid #1c2227;border-radius:30px;background:#fbf6ef;color:#2a1614;padding:18px 16px;min-height:420px;font-size:14px}
+.phone h4{margin:6px 0 2px;font-size:20px;font-weight:900}
+.phone .brand{color:#a8321f;font-weight:700;font-size:13px}
+.phone dl{display:grid;grid-template-columns:5.5em 1fr;gap:6px 8px;margin:12px 0}
+.phone dt{color:#7a6a64}.phone dd{margin:0}
+.phone .ok{color:#1f5f9e;font-weight:700}
+.phone .story{background:#f3e9dc;border-radius:12px;padding:10px 12px;margin-top:10px}
+#gInfo{font-size:14px;margin-top:8px}
+@media(max-width:1100px){.tgrid{grid-template-columns:1fr 1fr}.tgrid .phonecard{grid-column:span 2;max-width:340px}}
+@media(max-width:760px){.dash,.tgrid{grid-template-columns:1fr}.tgrid .phonecard{grid-column:auto}}
+</style>
+<section class="band" id="dashboard" aria-label="品質儀表板" style="border-top:1px solid var(--line)">
+  <h2 class="secH">即時品質儀表板</h2>
+  <p class="lead2">產線的每一筆感測與 AI 判讀都自動彙整成管理指標,品保不用再手抄報表。</p>
+  <div class="dash">
+    <div class="dcard"><h3>良率與每小時產能</h3><p class="s">每 10 分鐘(模擬時間)取樣一次</p><div class="fig"><svg id="cTrend" aria-label="良率與產能趨勢圖"></svg></div></div>
+    <div class="dcard"><h3>油溫曲線</h3><p class="s">灰色帶為標準範圍 170–182°C,超出時炸色分數下降</p><div class="fig"><svg id="cOil" aria-label="油溫趨勢圖"></svg></div></div>
+    <div class="dcard"><h3>剔除原因排行</h3><p class="s">依次數排序,先解決最大的那一項</p><div class="bars" id="pareto"></div></div>
+    <div class="dcard"><h3>各站即時狀態</h3><p class="s">處理量、AI 檢測數與剔除數</p><div class="scroll"><table class="tbl" id="stations"></table></div></div>
+  </div>
+</section>
+<section class="band" id="trace-center" aria-label="批次追溯中心">
+  <h2 class="secH">批次追溯中心</h2>
+  <p class="lead2">輸入 QR 碼、批次或產品編號,幾秒內查到原料來源、每一站紀錄,以及同批次產品現在在哪裡。</p>
+  <form class="qform" id="qf"><input id="qi" aria-label="追溯查詢" placeholder="例如 B1206-A、0042、QR-B1206-A-0042"><button class="primary">查詢</button></form>
+  <div class="tgrid">
+    <div class="dcard"><h3>批次總覽</h3><p class="s">點一列查看族譜</p><div class="scroll"><table class="tbl" id="btable"></table></div></div>
+    <div class="dcard"><h3 id="gTitle">批次族譜</h3><p class="s">原料到成品的完整流向</p><div class="fig" style="height:300px"><svg id="geo" aria-label="批次族譜圖"></svg></div><div id="gInfo"></div></div>
+    <div class="dcard phonecard"><h3>消費者掃 QR 看到的頁面</h3><p class="s">以最近出貨或你選取的成品為例</p><div class="phone" id="consumer"></div></div>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const stage=$('#stage'),labelsEl=$('#labels');
+if(!window.THREE){stage.insertAdjacentHTML('beforeend','<p class="hint" style="top:50%">3D 函式庫載入失敗,請重新整理頁面。</p>')}
+else{
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color('#dfe3e1');scene.fog=new THREE.Fog('#dfe3e1',70,140);
+const cam=new THREE.PerspectiveCamera(40,1,0.1,300);cam.position.set(4,30,38);
+const ctl=new THREE.OrbitControls(cam,renderer.domElement);
+ctl.target.set(1,1,0);ctl.enableDamping=true;ctl.maxPolarAngle=1.45;ctl.minDistance=5;ctl.maxDistance=90;
+scene.add(new THREE.HemisphereLight('#ffffff','#8a8f8c',.8));
+const sun=new THREE.DirectionalLight('#fff4e6',.75);sun.position.set(-18,36,22);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-36,right:36,top:16,bottom:-16});scene.add(sun);
+
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6,metalness:.1},o));
+const steel=M('#b8bfc3',{metalness:.65,roughness:.32}),dark=M('#3a4146',{roughness:.8}),redM=M('#a8321f'),goldM=M('#d9a441'),white=M('#f4f4f1');
+function box(w,h,d,mat,x,y,z,p=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m}
+function cyl(r1,r2,h,mat,x,y,z,p=scene){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,24),mat);m.position.set(x,y,z);m.castShadow=true;p.add(m);return m}
+
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(160,90),M('#c8cdca',{roughness:.95}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+for(const z of[-5,5]){const l=new THREE.Mesh(new THREE.PlaneGeometry(64,.2),M('#d8a93a'));l.rotation.x=-Math.PI/2;l.position.set(0,.01,z);scene.add(l)}
+
+// conveyor
+const X0=-29,X1=29,BY=1;
+const tc=document.createElement('canvas');tc.width=64;tc.height=64;const g=tc.getContext('2d');
+g.fillStyle='#2f3538';g.fillRect(0,0,64,64);g.fillStyle='#454d52';g.fillRect(0,0,10,64);
+const belt=new THREE.CanvasTexture(tc);belt.wrapS=belt.wrapT=THREE.RepeatWrapping;belt.repeat.set(X1-X0,1);
+const beltM=new THREE.Mesh(new THREE.BoxGeometry(X1-X0,.14,1.7),[dark,dark,M('#2f3538',{map:belt,roughness:.85}),dark,dark,dark]);
+beltM.position.set(0,BY-.07,0);beltM.receiveShadow=true;scene.add(beltM);
+box(X1-X0,.32,.12,steel,0,BY,.92);box(X1-X0,.32,.12,steel,0,BY,-.92);
+for(let x=X0+1;x<X1;x+=3){box(.14,BY-.1,.14,steel,x,(BY-.1)/2,.8);box(.14,BY-.1,.14,steel,x,(BY-.1)/2,-.8)}
+
+const ST=[
+ {x:-22,name:'原料入庫',ai:'批號綁定',info:'豬肉與紅糟登錄供應商批號與檢驗報告,掃碼後綁定生產批次。'},
+ {x:-13,name:'醃漬',ai:'溫度感測',info:'阿公的紅糟配方冷藏醃漬,溫度須維持 0–5°C,超出範圍即警示並寫入追溯紀錄。'},
+ {x:-4,name:'裹粉',ai:'AI 視覺檢測',info:'裹粉後由攝影機檢查是否均勻、有無露肉,不合格品由推桿剔除。',insp:true},
+ {x:5,name:'油炸',ai:'油溫+AI 炸色',info:'即時監控油溫,AI 依炸色給分,低於 72 分(過淺或過焦)即剔除。',insp:true},
+ {x:14,name:'急凍包裝',ai:'AI 外觀+OCR',info:'急凍後包裝,檢查封口與標籤日期。',insp:true},
+ {x:23,name:'出貨',ai:'批次 QR',info:'每包產生批次 QR,機械手臂堆上棧板,記錄出貨去向。'}];
+const INS=2.4; // inspection offset after station
+
+// arms
+const arms=[];
+function arm(x,z,col){const gp=new THREE.Group();gp.position.set(x,0,z);scene.add(gp);
+ cyl(.55,.7,.5,dark,0,.25,0,gp);const turn=new THREE.Group();turn.position.y=.5;gp.add(turn);
+ cyl(.3,.3,1.6,col,0,.8,0,turn);const elbow=new THREE.Group();elbow.position.y=1.6;turn.add(elbow);
+ const up=box(.28,.28,2,col,0,0,1,elbow);const tool=box(.5,.18,.5,steel,0,-.25,2,elbow);
+ arms.push({turn,elbow,ph:Math.random()*6});return gp}
+// station 0: crates + arm
+for(let i=0;i<6;i++)box(1,.6,.8,M(i%2?'#7b2a1c':'#a8321f'),-24.5+(i%3)*1.1,.3+Math.floor(i/3)*.62,-3.4);
+arm(-22,-2.4,redM);
+// station 1: marinade tank + hood
+cyl(1.2,1.2,2.6,M('#7b2a1c',{metalness:.3,roughness:.4}),-13,1.3,-3.4);cyl(1.25,1.25,.2,steel,-13,2.7,-3.4);
+box(.18,.18,2.6,steel,-13,2.4,-1.9);box(3,.2,2.2,steel,-13,2.3,0);
+for(const dx of[-1.4,1.4])for(const dz of[-1,1])box(.12,1.4,.12,steel,-13+dx,1.6,dz);
+// station 2: coater housing
+box(2.6,1.3,2.3,steel,-4,1.9,0);box(2.6,.5,.15,dark,-4,1.4,1.16);
+cyl(.6,.3,1,steel,-4,3.05,0);
+// station 3: fryer
+const fry=box(4.6,1.4,2.5,M('#2b3134',{metalness:.5,roughness:.4}),5,1.95,0);
+const glowM=new THREE.MeshBasicMaterial({color:'#ff8a2a'});const glow=new THREE.Mesh(new THREE.PlaneGeometry(4.2,.3),glowM);glow.position.set(5,1.35,1.27);scene.add(glow);
+cyl(.35,.35,2.2,steel,6.6,3.6,-.6);
+const fryLight=new THREE.PointLight('#ff8a2a',1.4,9);fryLight.position.set(5,1.6,1.6);scene.add(fryLight);
+const steam=[];const steamM=new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.35,depthWrite:false});
+for(let i=0;i<22;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),steamM.clone());s.userData.v=.6+Math.random()*.6;s.position.set(6.6+(Math.random()-.5)*.4,4.7+Math.random()*3,-.6);scene.add(s);steam.push(s)}
+// station 4: freezer tunnel + packer
+const frz=new THREE.Mesh(new THREE.BoxGeometry(4.6,2,2.6),new THREE.MeshStandardMaterial({color:'#bfe0f2',transparent:true,opacity:.42,roughness:.1,metalness:.2}));frz.position.set(12.4,2,0);scene.add(frz);
+box(4.6,.15,2.6,steel,12.4,3.05,0);box(1.4,1.6,2.2,white,15.4,1.8,0);box(1.4,.25,2.2,redM,15.4,2.7,0);
+// station 5: palletizer
+arm(25,-1.9,goldM);
+box(3.4,.25,2.6,M('#9b7b55'),26.4,.13,-3.6);
+
+// inspection gantries + pushers + reject bins
+const gantry={},pushers={};
+ST.forEach((s,k)=>{if(!s.insp)return;const x=s.x+INS;
+ box(.14,3.2,.14,steel,x,1.6,1.3);box(.14,3.2,.14,steel,x,1.6,-1.3);box(.2,.2,2.8,steel,x,3.2,0);
+ box(.5,.4,.5,dark,x,2.9,0);const lens=cyl(.12,.12,.12,M('#1b2a36',{metalness:.8,roughness:.2}),x,2.65,0);
+ const coneM=new THREE.MeshBasicMaterial({color:'#9fd0ff',transparent:true,opacity:.0,depthWrite:false});
+ const cone=new THREE.Mesh(new THREE.ConeGeometry(.9,1.6,24,1,true),coneM);cone.position.set(x,1.85,0);scene.add(cone);
+ gantry[k]=cone;
+ const p=box(.5,.3,.3,M('#d9a441'),x,BY+.25,1.25);pushers[k]={m:p,t:0};
+ box(1.4,.08,1.2,dark,x,.05,-2.8);for(const dz of[-.6,.6])box(1.4,.8,.08,dark,x,.4,-2.8+dz);for(const dx of[-.7,.7])box(.08,.8,1.2,dark,x+dx,.4,-2.8);
+});
+
+// station labels
+const lbs=ST.map((s,k)=>{const d=document.createElement('div');d.className='lb'+(s.insp?' ai':'');d.innerHTML=`<b>${s.name}</b><span>${s.ai}</span>`;d.onclick=()=>focus(k+1);labelsEl.appendChild(d);return d});
+
+// selection marker
+const marker=new THREE.Mesh(new THREE.ConeGeometry(.28,.6,16),M('#d9a441',{emissive:'#7a4d0a'}));marker.rotation.x=Math.PI;marker.visible=false;scene.add(marker);
+
+// ===== simulation state =====
+const START=new Date(2026,11,6,8,0,0).getTime();
+const S={};let items=[],pallet=[],fx=[],logs=[],sel=null,recallB=null;
+let all=[],batches=new Map(),reasons={},hist=[],selB=null,stStat=[],lastSample=0,dashT=0;
+function reset(){items.forEach(i=>scene.remove(i.mesh));pallet.forEach(i=>scene.remove(i.mesh));fx.forEach(f=>scene.remove(f.m));
+ items=[];pallet=[];fx=[];logs=[];sel=null;recallB=null;all=[];batches=new Map();reasons={};hist=[];selB=null;stStat=ST.map(()=>({n:0,chk:0,rej:0}));lastSample=START;
+ Object.assign(S,{run:S.run??true,clock:START,made:0,ship:0,rej:0,spawn:0,seq:0,bn:0,badNext:false,curBatch:null,cnt:0});
+ newBatch();renderTrace();renderLog();if(window.__dash)__dash(true);}
+const pad=(n,l=4)=>String(n).padStart(l,'0');
+const hhmm=t=>{const d=new Date(t);return pad(d.getHours(),2)+':'+pad(d.getMinutes(),2)};
+function newBatch(){S.bn++;const L='ABCDEFGHJKLMNPQRSTUVWXYZ'[(S.bn-1)%24];
+ const bad=S.badNext;S.badNext=false;
+ S.curBatch={id:'B1206-'+L,lot:'P-1206-'+pad(S.bn,2)+(bad?'(冷藏異常)':''),sup:bad?'供應商 C':(S.bn%2?'供應商 A':'供應商 B'),bad};S.cnt=0;batches.set(S.curBatch.id,{b:S.curBatch,made:0,ship:0,rej:0,start:S.clock});
+ if(bad)log(`批次 ${S.curBatch.id} 投入問題原料(批號 P-1206-${pad(S.bn,2)})`,'warn');}
+function log(t,c=''){logs.unshift({t:S.clock,m:t,c});logs=logs.slice(0,8);renderLog()}
+function renderLog(){$('#log').innerHTML=logs.map(l=>`<li><span class="num">${hhmm(l.t)}</span><span class="${l.c}">${l.m}</span></li>`).join('')||'<li><span></span><span class="empty">產線啟動中</span></li>'}
+
+const geoRaw=new THREE.BoxGeometry(.95,.22,.62),geoPack=new THREE.BoxGeometry(1.05,.34,.74);
+function spawn(){if(S.cnt>=12)newBatch();S.cnt++;S.seq++;S.made++;
+ const mat=M('#e8a3a0',{roughness:.7});const m=new THREE.Mesh(geoRaw,mat);m.castShadow=true;m.position.set(X0+.6,BY+.12,(Math.random()-.5)*.25);scene.add(m);
+ const it={id:S.seq,b:S.curBatch,mesh:m,mat,stage:0,insp:{},state:'line',t:{},rec:{},anim:0};m.userData.it=it;items.push(it);
+ it.t.in=S.clock;all.push(it);if(all.length>3000)all.shift();batches.get(it.b.id).made++;}
+const lerpC=(a,b,t)=>new THREE.Color(a).lerp(new THREE.Color(b),Math.max(0,Math.min(1,t)));
+function fryColor(o){return o<176?lerpC('#ecd29a','#c98a35',(o-160)/16):lerpC('#c98a35','#5a2e12',(o-176)/18)}
+function proc(it,k){const r=it.rec;it.t[k]=S.clock;stStat[k].n++;
+ if(k===1){r.mar=(it.b.bad?6.5+Math.random()*2.5:1.5+Math.random()*3).toFixed(1);it.mat.color.set('#b0442f');
+  if(it.b.bad&&it.b.warned!==true){it.b.warned=true;log(`醃漬溫度 ${r.mar}°C 超出 0–5°C,批次 ${it.b.id} 已標記`,'warn');toast(`醃漬站警示:批次 ${it.b.id} 溫度超標`)}}
+ if(k===2){it.mat.color.set('#eadbb9')}
+ if(k===3){const o=S.oilNow+(Math.random()-.5)*2.4;r.oil=o.toFixed(1);r.fry=Math.max(20,Math.round(100-Math.abs(o-176)*2.4-Math.random()*8));it.mat.color.copy(fryColor(o))}
+ if(k===4){it.mesh.geometry=geoPack;it.mat.color.set('#f4f2ec');const band=new THREE.Mesh(new THREE.BoxGeometry(1.07,.1,.76),redM);it.mesh.add(band);it.mesh.position.y=BY+.18}
+ if(k===5){r.qr='QR-'+it.b.id+'-'+pad(it.id)}}
+function inspect(it,k){let ok,txt;const r=it.rec;stStat[k].chk++;
+ if(k===2){ok=Math.random()*100>=S.def;r.coat=ok?`合格(${88+Math.floor(Math.random()*11)} 分)`:'剔除:裹粉不均、露肉';}
+ if(k===3){ok=r.fry>=72;r.fryRes=ok?`合格(${r.fry} 分)`:`剔除:${r.oil<176?'炸色過淺':'炸色過焦'}(${r.fry} 分)`}
+ if(k===4){ok=Math.random()*100>=S.def*.5;r.pack=ok?'合格,標籤日期正確':(Math.random()<.5?'剔除:封口不良':'剔除:標籤日期錯誤')}
+ const bb=new THREE.Mesh(new THREE.BoxGeometry(1.3,.6,1),new THREE.MeshBasicMaterial({color:ok?'#3d8be0':'#e0402a',wireframe:true}));
+ bb.position.copy(it.mesh.position);scene.add(bb);fx.push({m:bb,life:.7,follow:it});
+ gantry[k].material.opacity=.28;gantry[k].material.color.set(ok?'#9fd0ff':'#ff8f7a');
+ if(!ok){it.state='reject';it.anim=0;it.rk=k;it.t.rej=S.clock;S.rej++;pushers[k].t=1;
+  const why=(k===2?r.coat:k===3?r.fryRes:r.pack).replace('剔除:','').replace(/\s*[\uFF08(].*$/,'');stStat[k].rej++;reasons[why]=(reasons[why]||0)+1;batches.get(it.b.id).rej++;log(`${ST[k].name}站剔除 #${pad(it.id)}:${why}`,'fail');}
+ if(sel===it)renderTrace();}
+let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
+
+// ===== trace panel =====
+const status=it=>it.state==='reject'?`<span class="fail">已剔除(${ST[it.rk].name}站)</span>`:it.state==='ship'?'<span class="pass">已出貨,在棧板上</span>':`<span>產線上,${ST[Math.min(it.stage,5)].name}${it.stage>=6?'後':'站'}</span>`;
+function renderTrace(){const el=$('#trace');const it=sel;
+ if(!it){el.innerHTML='<p class="empty">在產線上點一塊肉或一包成品,這裡會顯示它從原料到出貨的每一站紀錄。</p>';return}
+ const r=it.rec,t=it.t,v=(x,d='尚未到站')=>x??`<span class="empty">${d}</span>`;
+ const cls=s=>s?(s.startsWith('剔除')?'fail':'pass'):'';
+ let rc='';if(recallB&&recallB===it.b){const all=[...items,...pallet].filter(i=>i.b===it.b);
+  const on=all.filter(i=>i.state==='line').length,sh=all.filter(i=>i.state==='ship').length,rj=all.filter(i=>i.state==='reject').length;
+  rc=`<div class="recall"><b>召回中:批次 ${it.b.id}</b><br>原料批號 ${it.b.lot}(${it.b.sup})<br>產線上 ${on} 件已攔截、棧板上 ${sh} 件待收回、已剔除 ${rj} 件。<br>同批次產品已在 3D 畫面中以金色標示。</div>`}
+ el.innerHTML=`<h3>${it.b.id}|第 ${pad(it.id)} 號</h3><p class="sub">${it.stage>=5?'紅糟肉冷凍調理包':'紅糟肉(製程中)'}</p>
+ <dl><dt>原料批號</dt><dd>${it.b.lot}<br>${it.b.sup}</dd>
+ <dt>入庫時間</dt><dd class="num">${hhmm(t.in)}</dd>
+ <dt>醃漬溫度</dt><dd>${r.mar?`<span class="${r.mar>5?'warn':''}">${r.mar}°C${r.mar>5?',超出標準':''}</span>`:v()}</dd>
+ <dt>裹粉 AI</dt><dd class="${cls(r.coat)}">${v(r.coat)}</dd>
+ <dt>油炸</dt><dd>${r.oil?`油溫 ${r.oil}°C<br><span class="${cls(r.fryRes)}">${r.fryRes??'檢測中'}</span>`:v()}</dd>
+ <dt>包裝 AI</dt><dd class="${cls(r.pack)}">${v(r.pack)}</dd>
+ <dt>出貨 QR</dt><dd>${v(r.qr,it.state==='reject'?'不出貨':'尚未產生')}</dd>
+ <dt>目前狀態</dt><dd>${status(it)}</dd></dl>${rc}
+ <div class="acts"><button id="rcl">${recallB===it.b?'解除召回標示':'召回此批次'}</button><button id="fol">鏡頭跟隨</button></div>`;
+ $('#rcl').onclick=()=>{toggleRecall(it.b)};
+ $('#fol').onclick=()=>{follow=it};}
+function paintRecall(){[...items,...pallet].forEach(i=>{i.mat.emissive.set(recallB&&i.b===recallB?'#c98e1e':'#000000');i.mat.emissiveIntensity=recallB&&i.b===recallB?.8:0})}
+
+// ===== camera views =====
+const views=[{n:'全景',p:[4,30,38],t:[1,1,0]},...ST.map(s=>({n:s.name,p:[s.x+3.5,6.5,9],t:[s.x+(s.insp?1.2:0),1.3,0]}))];
+$('#views').innerHTML=views.map((v,i)=>`<button data-v="${i}" aria-pressed="${i===0}">${v.n}</button>`).join('');
+$('#views').onclick=e=>{const b=e.target.closest('button');if(b)focus(+b.dataset.v)};
+let tw=null,follow=null;
+function focus(i){follow=null;const v=views[i];tw={t:0,fp:cam.position.clone(),ft:ctl.target.clone(),tp:new THREE.Vector3(...v.p),tt:new THREE.Vector3(...v.t)};
+ document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===i));
+ lbs.forEach((l,k)=>l.classList.toggle('hot',k===i-1));
+ if(i>0){toast(`${ST[i-1].name}:${ST[i-1].info}`)}}
+
+// ===== picking =====
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let down=null;
+renderer.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;
+ const r=renderer.domElement.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,cam);
+ const hit=ray.intersectObjects([...items,...pallet].map(i=>i.mesh),true)[0];
+ if(hit){let o=hit.object;while(!o.userData.it&&o.parent)o=o.parent;sel=o.userData.it;selB=sel.b;renderTrace();__dash(true)}});
+
+// ===== controls =====
+S.run=true;S.spd=1;S.oil=176;S.oilNow=176;S.def=6;
+const play=$('#play');play.onclick=()=>{S.run=!S.run;play.textContent=S.run?'暫停產線':'啟動產線';play.setAttribute('aria-pressed',S.run)};
+$('#spd').oninput=e=>{S.spd=+e.target.value;$('#oSpd').textContent=S.spd+'×'};
+$('#oil').oninput=e=>{S.oil=+e.target.value;$('#oOil').textContent=S.oil+'°C'};
+$('#def').oninput=e=>{S.def=+e.target.value;$('#oDef').textContent=S.def+'%'};
+$('#bad').onclick=()=>{S.badNext=true;S.cnt=12;toast('下一批將使用冷藏異常的原料');};
+$('#reset').onclick=()=>{reset();marker.visible=false};
+reset();
+
+// ===== dashboard + traceability =====
+function toggleRecall(b){recallB=recallB===b?null:b;if(recallB)log(`啟動批次 ${b.id} 召回`,'warn');paintRecall();renderTrace();__dash(true)}
+function lineChart(svg,data,o){const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const L=44,R=o.right?44:12,T=12,B=26;
+ const x=i=>L+(data.length<2?0:i/(data.length-1))*(W-L-R),y=v=>T+(1-(v-o.min)/(o.max-o.min))*(H-T-B);let h='';
+ if(o.band)h+=`<rect x="${L}" width="${W-L-R}" y="${y(o.band[1])}" height="${y(o.band[0])-y(o.band[1])}" fill="var(--line)" opacity=".7"/>`;
+ for(let k=0;k<=4;k++){const v=o.min+(o.max-o.min)*k/4;h+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${o.fmt(v)}</text>`}
+ if(!data.length){svg.innerHTML=h+`<text x="${(W)/2}" y="${H/2}" text-anchor="middle">累積資料中,約 10 秒後出現第一個點</text>`;return}
+ if(o.bars){const mx=Math.max(1,...data.map(d=>d[o.bars]));const bw=Math.min(16,Math.max(3,(W-L-R)/Math.max(data.length,1)*.55));
+  data.forEach((d,i)=>{const bh=(H-T-B)*d[o.bars]/mx;h+=`<rect x="${x(i)-bw/2}" y="${H-B-bh}" width="${bw}" height="${bh}" fill="var(--gold)" opacity=".35"/>`});
+  h+=`<text x="${W-R+6}" y="${T+4}">${Math.round(mx)}</text><text x="${W-R+6}" y="${H-B}">0</text>`}
+ const pts=data.map((d,i)=>`${x(i).toFixed(1)},${y(Math.max(o.min,Math.min(o.max,d[o.key]))).toFixed(1)}`).join(' ');
+ h+=`<polyline points="${pts}" fill="none" stroke="${o.color}" stroke-width="2.5" stroke-linejoin="round"/>`;
+ const l=data[data.length-1],lx=x(data.length-1),ly=y(Math.max(o.min,Math.min(o.max,l[o.key])));
+ h+=`<circle cx="${lx}" cy="${ly}" r="4.5" fill="${o.color}"/><text x="${Math.min(lx,W-R-60)}" y="${Math.max(T+10,ly-10)}" style="fill:var(--ink);font-weight:700">${o.fmt(l[o.key])}</text>`;
+ h+=`<text x="${L}" y="${H-6}">${hhmm(data[0].t)}</text><text x="${W-R}" y="${H-6}" text-anchor="end">${hhmm(l.t)}</text>`;
+ if(o.legend)h+=`<text x="${L+6}" y="${T+14}">${o.legend}</text>`;
+ svg.innerHTML=h}
+const bStat=e=>recallB===e.b?'<span class="chip" style="color:var(--red)">召回中</span>':e.b.bad?'<span class="chip" style="color:var(--gold)">溫度警示</span>':'<span class="chip" style="color:var(--ok)">正常</span>';
+function genealogy(){const svg=$('#geo');const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+ const e=batches.get((selB||S.curBatch).id);if(!e)return;const b=e.b;$('#gTitle').textContent='批次族譜:'+b.id;
+ const its=all.filter(i=>i.b===b),on=its.filter(i=>i.state==='line').length;
+ const cw=(W-24)/4,bw=cw-18,bh=56,col=i=>12+i*cw;
+ const node=(i,yy,t1,t2,c)=>`<rect x="${col(i)}" y="${yy}" width="${bw}" height="${bh}" rx="10" fill="var(--card)" stroke="${c||'var(--line)'}" stroke-width="2"/><text x="${col(i)+10}" y="${yy+23}" style="fill:var(--ink);font-weight:700;font-size:13px">${t1}</text><text x="${col(i)+10}" y="${yy+42}">${t2}</text>`;
+ const link=(i,y1,y2,c)=>`<path d="M${col(i)+bw},${y1+bh/2} C${col(i)+bw+20},${y1+bh/2} ${col(i+1)-20},${y2+bh/2} ${col(i+1)},${y2+bh/2}" fill="none" stroke="${c||'var(--mut)'}" stroke-width="2" opacity=".7"/>`;
+ const mid=(H-bh)/2,ys=[18,mid,H-bh-18],rc=recallB===b?'var(--red)':null;
+ let h=node(0,mid,b.sup,'原料供應',b.bad?'var(--gold)':null)+node(1,mid,b.lot.split('(')[0],b.bad?'冷藏異常':'原料批號',b.bad?'var(--gold)':null)+node(2,mid,b.id,`投料 ${e.made} 件`,rc);
+ h+=link(0,mid,mid)+link(1,mid,mid);
+ [['產線上',on,'var(--mut)'],['已出貨',e.ship,'var(--ok)'],['已剔除',e.rej,'var(--red)']].forEach(([n,v,c],k)=>{h+=link(2,mid,ys[k],c)+node(3,ys[k],n,`${v} 件`,c)});
+ svg.innerHTML=h;
+ const qrs=its.filter(i=>i.rec.qr).slice(-4).map(i=>i.rec.qr).join('、');
+ $('#gInfo').innerHTML=`<p style="margin:0 0 8px">${recallB===b?'<b class="fail">召回中</b>:同批次產品已在 3D 產線中以金色標示。':'點下方按鈕可模擬整批召回。'}${qrs?`<br>最近出貨 QR:${qrs}`:''}</p><button id="gRec">${recallB===b?'解除召回':'召回此批次'}</button>`;
+ $('#gRec').onclick=()=>toggleRecall(b)}
+function consumer(){const pick=(sel&&sel.state==='ship'&&sel)||[...all].reverse().find(i=>i.state==='ship'&&(!selB||i.b===selB))||[...all].reverse().find(i=>i.state==='ship');
+ const el=$('#consumer');if(!pick){el.innerHTML='<p class="brand">阿公的紅糟</p><p>第一包成品出貨後,這裡會顯示消費者掃 QR 看到的內容。</p>';return}
+ const r=pick.rec,d=new Date(pick.t.ship),rec=recallB===pick.b;
+ el.innerHTML=`<p class="brand">阿公的紅糟|產品履歷</p>${rec?'<p style="background:#a8321f;color:#fff;border-radius:10px;padding:8px 10px;margin:8px 0">此批次正在召回,請暫停食用並聯繫客服,我們會全額退款。</p>':''}<h4>紅糟肉冷凍調理包</h4><p style="margin:0;color:#7a6a64">${r.qr}</p>
+ <dl><dt>生產日期</dt><dd>${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${hhmm(pick.t.ship)}</dd><dt>原料來源</dt><dd>${pick.b.sup}<br>批號 ${pick.b.lot.split('(')[0]}</dd><dt>醃漬溫度</dt><dd>${r.mar}°C</dd><dt>AI 檢測</dt><dd class="ok">裹粉、炸色 ${r.fry} 分、包裝 全數合格</dd></dl>
+ <div class="story">三代傳承的紅糟配方,每一塊都經過 AI 檢查炸色與外觀才出貨。氣炸 180°C 約 8 分鐘即可享用。</div>`}
+const __dash=window.__dash=function(force){
+ lineChart($('#cTrend'),hist,{key:'y',min:Math.min(60,...hist.map(h=>Math.floor(h.y/10)*10)),max:100,fmt:v=>Math.round(v)+'%',color:'var(--red)',bars:'r',right:1,legend:'線:良率(左軸)  柱:每小時產能(右軸)'});
+ lineChart($('#cOil'),hist,{key:'o',min:155,max:200,band:[170,182],fmt:v=>Math.round(v)+'°',color:'var(--gold)'});
+ const rs=Object.entries(reasons).sort((a,b)=>b[1]-a[1]),mx=rs.length?rs[0][1]:1;
+ $('#pareto').innerHTML=rs.length?rs.map(([k,v])=>`<div class="bar"><span>${k}</span><span class="tr"><i style="width:${v/mx*100}%"></i></span><span class="num">${v}</span></div>`).join(''):'<p class="empty">目前沒有剔除。試著把油溫調到 190°C 以上。</p>';
+ $('#stations').innerHTML='<tr><th>站點</th><th>把關方式</th><th class="r">處理</th><th class="r">檢測</th><th class="r">剔除</th></tr>'+ST.map((s,k)=>`<tr><td>${s.name}</td><td>${s.ai}</td><td class="r num">${stStat[k].n}</td><td class="r num">${s.insp?stStat[k].chk:'—'}</td><td class="r num ${stStat[k].rej?'fail':''}">${s.insp?stStat[k].rej:'—'}</td></tr>`).join('');
+ const bl=[...batches.values()].reverse().slice(0,10);
+ $('#btable').innerHTML='<tr><th>批次</th><th>原料批號</th><th>供應商</th><th class="r">投料</th><th class="r">出貨</th><th class="r">剔除</th><th>狀態</th></tr>'+bl.map(e=>`<tr class="pick${(selB||S.curBatch)===e.b?' on':''}" data-b="${e.b.id}" tabindex="0"><td>${e.b.id}</td><td>${e.b.lot.split('(')[0]}</td><td>${e.b.sup}</td><td class="r num">${e.made}</td><td class="r num">${e.ship}</td><td class="r num">${e.rej}</td><td>${bStat(e)}</td></tr>`).join('');
+ genealogy();consumer()};
+$('#btable').onclick=e=>{const tr=e.target.closest('tr[data-b]');if(tr){selB=batches.get(tr.dataset.b).b;__dash(true)}};
+$('#btable').onkeydown=e=>{if(e.key==='Enter')$('#btable').onclick(e)};
+$('#qf').onsubmit=e=>{e.preventDefault();const q=$('#qi').value.trim().toUpperCase();if(!q)return;
+ let it=all.find(i=>i.rec.qr&&i.rec.qr.toUpperCase()===q);const n=q.match(/(\d{1,4})$/);
+ if(!it&&n&&!/^B\d{4}-[A-Z]$/.test(q))it=all.find(i=>i.id===+n[1]);
+ if(it){sel=it;selB=it.b;renderTrace();__dash(true);toast(`找到第 ${pad(it.id)} 號,批次 ${it.b.id}`);return}
+ const bm=[...batches.values()].find(e=>e.b.id.toUpperCase()===q||e.b.id.toUpperCase().endsWith('-'+q));
+ if(bm){selB=bm.b;__dash(true);toast(`找到批次 ${bm.b.id}`);return}
+ toast('查不到這個編號,請確認 QR、批次(例如 B1206-A)或產品編號')};
+const ro2=new ResizeObserver(()=>__dash());['#cTrend','#cOil','#geo'].forEach(s=>ro2.observe($(s)));
+__dash(true);
+
+// ===== loop =====
+const v=new THREE.Vector3();let last=performance.now(),acc=0;
+function kpi(){$('#clk').textContent=hhmm(S.clock);$('#kMade').textContent=S.made;$('#kShip').textContent=S.ship;$('#kRej').textContent=S.rej;
+ const done=S.ship+S.rej;$('#kYield').textContent=done?Math.round(S.ship/done*1000)/10+'%':'—';$('#mYield').style.width=done?(S.ship/done*100)+'%':'0';
+ $('#kOil').textContent=S.oilNow.toFixed(1)+'°C';const h=(S.clock-START)/3.6e6;$('#kRate').textContent=h>.05?Math.round(S.ship/h):0}
+function tick(now){const rdt=Math.min(.05,(now-last)/1000);last=now;const dt=S.run?rdt*S.spd:0;
+ if(S.run){S.clock+=dt*20000;S.spawn-=dt;if(S.spawn<=0){spawn();S.spawn=1.35}
+  S.oilNow+=(S.oil-S.oilNow)*Math.min(1,dt*.6);belt.offset.x-=dt*2.2;
+  const vx=2.2*dt;
+  for(const it of items){const m=it.mesh;
+   if(it.state==='line'){m.position.x+=vx;
+    while(it.stage<6&&m.position.x>=ST[it.stage].x){proc(it,it.stage);it.stage++}
+    for(const k of[2,3,4])if(!it.insp[k]&&m.position.x>=ST[k].x+INS){it.insp[k]=1;inspect(it,k);if(it.state!=='line')break}
+    if(it.state==='line'&&m.position.x>=X1-.8){it.state='ship';it.anim=0;it.from=m.position.clone();const n=pallet.length%45;
+     it.to=new THREE.Vector3(25.3+(n%3)*1.1,.45+Math.floor(n/9)*.36,-4.4+Math.floor(n%9/3)*.8);S.ship++;it.t.ship=S.clock;batches.get(it.b.id).ship++;pallet.push(it);
+     if(pallet.length>45){const o=pallet.shift();scene.remove(o.mesh)}}}
+   else if(it.state==='reject'){it.anim+=dt*2.2;const a=Math.min(1,it.anim);m.position.z=-2.8*Math.min(1,a*1.6);m.position.y=a<.62?BY+.15:BY+.15-(a-.62)/.38*(BY-.05);
+    if(it.anim>6){scene.remove(m);it.gone=1}}
+   else if(it.state==='ship'){it.anim+=dt*1.4;const a=Math.min(1,it.anim);m.position.lerpVectors(it.from,it.to,a);m.position.y+=Math.sin(a*Math.PI)*1.6}}
+  items=items.filter(i=>!(i.gone)&&!(i.state==='ship'&&i.anim>=1));
+  for(const k in pushers){const p=pushers[k];if(p.t>0){p.t-=dt*2.4;p.m.position.z=1.25-Math.sin(Math.max(0,p.t)*Math.PI)*1.1}}
+  for(const k in gantry){gantry[k].material.opacity=Math.max(0,gantry[k].material.opacity-dt*.5)}}
+ for(const f of fx){f.life-=rdt;f.m.position.copy(f.follow.mesh.position);f.m.material.opacity=f.life}
+ fx=fx.filter(f=>{if(f.life<=0){scene.remove(f.m);return false}return true});
+ arms.forEach((a,i)=>{a.ph+=dt*1.6;a.turn.rotation.y=Math.sin(a.ph)*1.1+(i?0:.4);a.elbow.rotation.x=.35+Math.sin(a.ph*2)*.25});
+ steam.forEach(s=>{s.position.y+=s.userData.v*(dt||rdt*.2);s.material.opacity=Math.max(0,.4-(s.position.y-4.7)*.12);if(s.position.y>8){s.position.y=4.7;s.position.x=6.6+(Math.random()-.5)*.4}});
+ const heat=(S.oilNow-160)/35;glowM.color.copy(lerpC('#ffb35a','#ff3d12',heat));fryLight.intensity=1+heat*1.6+Math.random()*.15*(S.run?1:0);
+ if(tw){tw.t=Math.min(1,tw.t+rdt*1.2);const e=1-Math.pow(1-tw.t,3);cam.position.lerpVectors(tw.fp,tw.tp,e);ctl.target.lerpVectors(tw.ft,tw.tt,e);if(tw.t>=1)tw=null}
+ if(follow&&follow.mesh.parent){ctl.target.lerp(follow.mesh.position,.08);const want=follow.mesh.position.clone().add(new THREE.Vector3(3,5,8));cam.position.lerp(want,.04)}
+ if(sel&&sel.mesh.parent){marker.visible=true;marker.position.copy(sel.mesh.position).add(new THREE.Vector3(0,1.1+Math.sin(now/250)*.12,0))}else marker.visible=false;
+ ctl.update();renderer.render(scene,cam);
+ const W=stage.clientWidth,H=stage.clientHeight;
+ ST.forEach((s,k)=>{v.set(s.x+(s.insp?1.2:0),4.6,0).project(cam);const l=lbs[k];if(v.z>1){l.style.display='none';return}l.style.display='';l.style.left=((v.x+1)/2*W)+'px';l.style.top=((1-v.y)/2*H)+'px'});
+ acc+=rdt;if(acc>.25){acc=0;kpi();if(sel)renderTraceLite();if(S.clock-lastSample>=6e5){lastSample=S.clock;const d=S.ship+S.rej;hist.push({t:S.clock,y:d?S.ship/d*100:100,r:+$('#kRate').textContent,o:S.oilNow});if(hist.length>72)hist.shift()}dashT+=1;if(dashT>=4){dashT=0;__dash()}}
+ requestAnimationFrame(tick)}
+let lastStage=null;function renderTraceLite(){const key=sel.stage+sel.state+(sel.rec.fryRes||'')+(sel.rec.pack||'');if(key!==lastStage){lastStage=key;renderTrace()}}
+const ro=new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()});ro.observe(stage);
+requestAnimationFrame(tick);
+}
+}
+</script>
+</body>
+</html>
