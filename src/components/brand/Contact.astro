@@ -1,0 +1,17 @@
+---
+// 聯絡區:brand.json 的 contact.email / contact.instagram 填了才會出現按鈕
+import brand from '../../data/brand.json';
+const c = brand.contact;
+const hasLinks = c.email || c.instagram;
+---
+<section class="section contact" id="contact">
+	<div class="wrap">
+		<h2>{c.heading}</h2>
+		<p>{c.text}</p>
+		<div class="links">
+			{c.email && <a class="btn btn-gold" href={`mailto:${c.email}`}>寫信給我們:{c.email}</a>}
+			{c.instagram && <a class="btn btn-line" href={c.instagram}>Instagram</a>}
+			{!hasLinks && <p>{c.emptyNote}</p>}
+		</div>
+	</div>
+</section>

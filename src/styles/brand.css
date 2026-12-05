@@ -1,0 +1,124 @@
+/*
+  品牌網站樣式
+  ------------------------------------------------------------
+  想換顏色或字體,只要改下面 :root 裡的變數,整個網站會一起變。
+  其他區塊的樣式依網站由上到下的順序排列,每段都有中文標題。
+*/
+
+:root {
+	/* ===== 顏色 ===== */
+	--red: #8e2a1c;        /* 主色:紅糟紅(首頁大色塊、按鈕) */
+	--red-dark: #6e1f14;   /* 主色加深(按鈕滑過) */
+	--gold: #d49a3a;       /* 點綴:炸到金黃的顏色 */
+	--paper: #f6ede1;      /* 淺底色:米紙色 */
+	--white: #fffaf3;      /* 卡片底色 */
+	--ink: #2a1a14;        /* 主要文字:醬油黑 */
+	--muted: #6b5a52;      /* 次要文字 */
+	--line: #e4d4c1;       /* 分隔線 */
+
+	/* ===== 字體 ===== */
+	--font-title: 'Noto Serif TC', Georgia, serif;
+	--font-body: 'Noto Sans TC', system-ui, sans-serif;
+
+	/* ===== 版面 ===== */
+	--max: 1120px;          /* 內容最大寬度 */
+	--radius: 16px;         /* 卡片圓角 */
+}
+
+/* ===== 基本設定 ===== */
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+	margin: 0;
+	font-family: var(--font-body);
+	font-size: 17px;
+	line-height: 1.75;
+	color: var(--ink);
+	background: var(--paper);
+}
+h1, h2, h3 { font-family: var(--font-title); line-height: 1.25; margin: 0; }
+h2 { font-size: clamp(28px, 4vw, 40px); margin-bottom: 24px; }
+h3 { font-size: 22px; }
+p { margin: 0 0 14px; }
+a { color: inherit; }
+img { max-width: 100%; display: block; }
+.wrap { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
+.section { padding: 88px 0; }
+.section.white { background: var(--white); }
+.note { font-size: 14px; color: var(--muted); }
+
+/* ===== 按鈕 ===== */
+.btn {
+	display: inline-flex; align-items: center; min-height: 48px;
+	padding: 0 24px; border-radius: 999px; font-weight: 700;
+	text-decoration: none; border: 2px solid transparent;
+}
+.btn-gold { background: var(--gold); color: var(--ink); }
+.btn-gold:hover { background: #e3ac4f; }
+.btn-line { border-color: currentColor; }
+.btn-red { background: var(--red); color: var(--white); }
+.btn-red:hover { background: var(--red-dark); }
+.btn:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+
+/* ===== 頂部導覽列 ===== */
+.nav { position: sticky; top: 0; z-index: 10; background: var(--red); color: var(--white); }
+.nav .wrap { display: flex; align-items: center; justify-content: space-between; min-height: 64px; gap: 16px; }
+.nav .logo { font-family: var(--font-title); font-weight: 900; font-size: 22px; text-decoration: none; }
+.nav ul { display: flex; gap: 20px; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; }
+.nav ul a { text-decoration: none; font-size: 15px; opacity: .9; }
+.nav ul a:hover { opacity: 1; text-decoration: underline; }
+
+/* ===== 首頁主視覺 Hero ===== */
+.hero { background: var(--red); color: var(--white); padding: 56px 0 96px; }
+.hero .wrap { display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px; align-items: center; }
+.hero h1 { font-size: clamp(36px, 5vw, 58px); font-weight: 900; white-space: pre-line; margin-bottom: 20px; }
+.hero p { font-size: 18px; color: #f6dccd; max-width: 34em; }
+.hero .actions { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 28px; }
+.hero .brand-note { margin-top: 18px; font-size: 13px; color: #e9b9a8; }
+.hero img { width: 100%; filter: drop-shadow(0 24px 40px rgba(0,0,0,.25)); }
+
+/* ===== 品牌故事 ===== */
+.story .wrap { max-width: 760px; }
+.story p { font-size: 18px; }
+.story .sign { font-family: var(--font-title); color: var(--red); font-size: 20px; margin-top: 12px; }
+
+/* ===== 產品 ===== */
+.products .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.product { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
+.product img { aspect-ratio: 4 / 3; object-fit: cover; background: #efe0cf; }
+.product .body { padding: 24px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.product .cook { color: var(--red); font-weight: 700; font-size: 15px; }
+.product .price { margin-top: auto; font-weight: 700; }
+
+/* ===== 為什麼安心 ===== */
+.trust .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-bottom: 36px; }
+.trust .point { border-top: 4px solid var(--gold); padding-top: 16px; }
+.trust .demo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; background: var(--ink); color: var(--white); border-radius: var(--radius); padding: 28px 32px; }
+.trust .demo p { margin: 0; }
+
+/* ===== 製程六步驟 ===== */
+.process ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; counter-reset: step; }
+.process li { counter-increment: step; background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px 18px 64px; position: relative; }
+.process li::before { content: counter(step); position: absolute; left: 18px; top: 16px; width: 32px; height: 32px; border-radius: 50%; background: var(--red); color: var(--white); display: grid; place-items: center; font-weight: 700; }
+
+/* ===== 常見問題 ===== */
+.faq details { border-bottom: 1px solid var(--line); padding: 16px 0; }
+.faq summary { cursor: pointer; font-weight: 700; font-size: 18px; }
+.faq details p { margin: 10px 0 0; color: var(--muted); }
+
+/* ===== 聯絡 ===== */
+.contact { background: var(--red); color: var(--white); text-align: center; }
+.contact .wrap { max-width: 720px; }
+.contact p { color: #f6dccd; }
+.contact .links { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin-top: 20px; }
+
+/* ===== 頁尾 ===== */
+.footer { background: var(--ink); color: #c9b8ad; font-size: 14px; padding: 28px 0; }
+
+/* ===== 手機版(螢幕小於 760px) ===== */
+@media (max-width: 760px) {
+	.hero .wrap, .products .grid, .trust .grid, .process ol { grid-template-columns: 1fr; }
+	.section { padding: 64px 0; }
+	.nav ul { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

@@ -1,0 +1,45 @@
+---
+// 品牌網站的外框:<head>、字體、導覽列與頁尾。
+// 文字內容請改 src/data/brand.json,顏色請改 src/styles/brand.css。
+import '../styles/brand.css';
+import brand from '../data/brand.json';
+
+const { title = brand.brandName, description = brand.tagline } = Astro.props;
+
+// 導覽列項目:「#xxx」會跳到同一頁的區塊
+const navItems = [
+	{ label: '品牌故事', href: '#story' },
+	{ label: '產品', href: '#products' },
+	{ label: '為什麼安心', href: '#trust' },
+	{ label: '常見問題', href: '#faq' },
+	{ label: '聯絡我們', href: '#contact' },
+];
+---
+<!doctype html>
+<html lang="zh-Hant">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&family=Noto+Serif+TC:wght@700;900&display=swap" />
+	</head>
+	<body>
+		<nav class="nav" aria-label="品牌網站導覽">
+			<div class="wrap">
+				<a class="logo" href="/brand/">{brand.brandName}</a>
+				<ul>
+					{navItems.map((item) => <li><a href={item.href}>{item.label}</a></li>)}
+				</ul>
+			</div>
+		</nav>
+		<main>
+			<slot />
+		</main>
+		<footer class="footer">
+			<div class="wrap">{brand.footer}</div>
+		</footer>
+	</body>
+</html>

@@ -1,0 +1,12 @@
+---
+// 品牌故事:段落文字在 brand.json 的 story.paragraphs,一個引號一段
+import brand from '../../data/brand.json';
+const s = brand.story;
+---
+<section class="section story" id="story">
+	<div class="wrap">
+		<h2>{s.heading}</h2>
+		{s.paragraphs.map((text) => <p>{text}</p>)}
+		<p class="sign">{s.signature}</p>
+	</div>
+</section>

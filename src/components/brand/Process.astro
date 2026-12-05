@@ -1,0 +1,13 @@
+---
+// 製程步驟:數字會自動編號,只要改 brand.json 的 process.steps
+import brand from '../../data/brand.json';
+const pr = brand.process;
+---
+<section class="section white process" id="process">
+	<div class="wrap">
+		<h2>{pr.heading}</h2>
+		<ol>
+			{pr.steps.map((step) => <li>{step}</li>)}
+		</ol>
+	</div>
+</section>

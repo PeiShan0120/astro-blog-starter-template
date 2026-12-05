@@ -1,0 +1,19 @@
+---
+// 首頁主視覺:標題、說明、兩個按鈕、主圖
+import brand from '../../data/brand.json';
+const h = brand.hero;
+---
+<section class="hero">
+	<div class="wrap">
+		<div>
+			<h1>{h.title}</h1>
+			<p>{h.subtitle}</p>
+			<div class="actions">
+				<a class="btn btn-gold" href="#contact">{h.primaryButton}</a>
+				<a class="btn btn-line" href={h.secondaryLink}>{h.secondaryButton}</a>
+			</div>
+			<p class="brand-note">{brand.brandNote}</p>
+		</div>
+		<img src={h.image} alt={h.imageAlt} width="560" height="420" />
+	</div>
+</section>

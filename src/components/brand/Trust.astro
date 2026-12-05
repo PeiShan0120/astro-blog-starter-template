@@ -1,0 +1,22 @@
+---
+// 為什麼安心:三個重點+連到 3D 產線模擬
+import brand from '../../data/brand.json';
+const t = brand.trust;
+---
+<section class="section trust" id="trust">
+	<div class="wrap">
+		<h2>{t.heading}</h2>
+		<div class="grid">
+			{t.points.map((pt) => (
+				<div class="point">
+					<h3>{pt.title}</h3>
+					<p>{pt.text}</p>
+				</div>
+			))}
+		</div>
+		<div class="demo">
+			<p>{t.demoText}</p>
+			<a class="btn btn-gold" href={t.demoLink}>{t.demoButton}</a>
+		</div>
+	</div>
+</section>
